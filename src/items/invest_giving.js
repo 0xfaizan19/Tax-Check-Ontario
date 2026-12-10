@@ -322,14 +322,14 @@ ITEMS.push(
   q: "I rent out a property or part of my home",
   name: "Rental income, expenses and repairs, including rental losses",
   lines: "T776 · L12599 · L12600",
-  hint: "Mortgage interest, property tax, insurance, utilities and repairs come off the rent, and a loss lowers your other income. Repairs to the rented unit alone count in full; shared costs count for the rented share. Depreciation (CCA) can't create a loss.",
+  hint: "Mortgage interest, property tax, insurance, utilities and repairs come off the rent, and a loss lowers your other income. Repairs to the rented unit alone count in full; shared costs count for the rented share. Depreciation (CCA) can't create a loss. The Property Rental page (tab under the main figures) breaks these down.",
   tags: "rental property landlord basement apartment t776 rental loss cca mortgage interest airbnb tenant repairs maintenance renovation bathroom kitchen plumbing roof furnace",
   src: ["rental_property_loss"],
   rows: { label: "Property", add: "Add a property", max: 6, fields: [
     { k: "rent", label: "Rent received in 2026", type: "money", def: 18000 },
     { k: "exp", label: "Expenses for the whole property (mortgage interest, property tax, insurance, utilities)", type: "money", def: 21000 },
     { k: "pct", label: "Share of the property that is rented (%)", type: "pct", def: 100 },
-    { k: "repUnit", label: "Repairs to the rented unit only (counted in full)", type: "money", def: 0 },
+    { k: "repUnit", label: "Rental-only costs: unit repairs, ads, management, legal (counted in full)", type: "money", def: 0 },
     { k: "repShared", label: "Repairs to shared parts: roof, furnace, plumbing, common areas (counted for the rented share)", type: "money", def: 0 },
     { k: "cca", label: "Capital cost allowance I want to claim", type: "money", def: 0 }
   ] },

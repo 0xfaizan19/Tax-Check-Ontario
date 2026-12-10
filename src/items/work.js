@@ -602,20 +602,28 @@ ITEMS.push(
   id: "side_business_family_wage", cat: "work", kind: "tip",
   q: "A lower-income family member works in my side business",
   name: "Paying a family member a reasonable wage", lines: "T2125 salaries · T4 for the family member",
-  hint: "Wages for real work at a fair rate are deductible from your business income and taxed at the family member's lower rate. You have to actually pay them and run payroll.",
+  hint: "Wages for real work at a fair rate are deducted from your side business income and taxed at the family member's lower rate. Needs \"I have a side business\" turned on. You have to actually pay them and run payroll.",
   tags: "family salary pay spouse pay child income splitting side business payroll t4 reasonable wage",
   src: ["side_business_family_salary"],
   tip: "Pay your spouse or child a market wage for work they really do, issue a T4 and remit source deductions. You deduct the wage and your share of their CPP at your rate, they pay little or no tax on it, and they earn RRSP room and CPP credits. EI usually doesn't apply to related employees, and a wage to your spouse lowers any spouse amount you claim.",
   fields: [
     { k: "w", label: "Wage I could pay for the year", type: "money", def: 15000 },
     { k: "other", label: "Their other income for 2026", type: "money", def: 0 },
-    { k: "sp", label: "It's my spouse or partner", type: "bool", def: false }
+    { k: "sp", label: "It's my spouse or partner", type: "bool", def: false },
+    { k: "u18", label: "They're under 18 (no CPP is deducted)", type: "bool", def: false, show: v => !v.sp }
   ],
+  ded(v, C, X) {
+    if (X.hh.bizNet === undefined) return;   // wages are a business expense: needs the side business switched on
+    const w = pos(num(v.w)), c = v.u18 && !v.sp ? { cpp: 0, cpp2: 0 } : contrib(w);   // CPP starts at 18
+    C.ded += w + c.cpp + c.cpp2;              // the wage plus your employer share of their CPP (EI usually exempt for family)
+    if (v.sp && X.hh.spouse) X.hh.spouse.niAdj += w;   // their income rises, so your spouse amount is recalculated
+  },
   post(v, C, X) {
     const w = pos(num(v.w)); if (!w) return;
-    const c = contrib(w), cpp = c.cpp + c.cpp2;   // employee CPP; the employer pays the same (deductible)
-    const mine = wkSlice(X, X.ti, X.ti - w - cpp);
-    const sp = v.sp && X.hh.spouse, y = sp ? X.spouseNI : pos(num(v.other));
+    if (X.hh.bizNet === undefined) return X.say("Turn on \"I have a side business\" in Work first. The wage is deducted from that business.");
+    const c = v.u18 && !v.sp ? { cpp: 0, cpp2: 0 } : contrib(w), cpp = c.cpp + c.cpp2;   // employee CPP; the employer pays the same (deductible); none under 18
+    const mine = wkSlice(X, X.ti + w + cpp, X.ti);   // the deduction already lowered X.ti, so measure the slice above it
+    const sp = v.sp && X.hh.spouse, y = sp ? pos(X.spouseNI - w) : pos(num(v.other));   // spouse NI already includes the wage
     const theirs = simpleTax(y + w) - simpleTax(y);
     let lost = 0;
     if (sp) {   // spouse amount shrinks as their income rises (federal 14%, Ontario 5.05% before surtax)
@@ -623,7 +631,8 @@ ITEMS.push(
       const f = n => pos(P.fedBpa(X.ni) - n), o = n => pos(Math.min(P.on.spouseMax, P.on.spouseBase - n));
       lost = .14 * (f(y) - f(y + w)) + onR * (o(y) - o(y + w));
     }
-    X.say(`Paying ${fmt(w)} saves you about ${fmt(mine)}. They pay about ${fmt(theirs)} of tax, and CPP costs ${fmt(2 * cpp)} in total (it builds their pension)${lost ? `, and your spouse amount is worth ${fmt(lost)} less` : ""}.`);
+    X.say(cpp ? `Deducting the ${fmt(w)} wage plus ${fmt(cpp)} of employer CPP from your business income. They pay about ${fmt(theirs)} of tax on it, and CPP costs ${fmt(2 * cpp)} in total (it builds their pension)${lost ? `; your spouse amount drops by about ${fmt(lost)} (already in the saving)` : ""}.`
+      : `Deducting the ${fmt(w)} wage from your business income. They pay about ${fmt(theirs)} of tax on it, and there's no CPP because they're under 18.`);
     X.say(`Net family saving: about ${fmt(mine - theirs - 2 * cpp - lost)} a year.`);
   }
 },

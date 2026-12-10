@@ -188,7 +188,7 @@ ITEMS.push(
   q: "My unincorporated business hired an Ontario co-op student",
   name: "Ontario co-operative education tax credit",
   lines: "ON479 63260 to 63300",
-  hint: "Refundable 25% to 30% of the wages or agency fees for each qualifying co-op placement that ended in 2026, up to $3,000 a placement. For sole proprietors and partners, not limited partners.",
+  hint: "Refundable 25% to 30% of the wages or agency fees for each co-op placement that ended in 2026, up to $3,000 a placement. The student must be in an Ontario college or university co-op program (not high school), placed for at least 10 weeks.",
   tags: "co-op coop student placement internship employer business credit ontario university college",
   src: ["ontario_coop_education_credit", "on_coop_education_credit"],
   fields: [{ k: "payroll", label: "My business's total 2025 payroll", type: "money", def: 100000 }],
