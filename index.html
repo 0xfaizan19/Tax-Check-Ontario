@@ -770,8 +770,10 @@ ITEMS.push(
     { k: "share", label: "My share of the claim (%)", type: "pct", def: 100 }
   ] },
   cr(v, C, X) {
-    let f1 = 0, o1 = 0, n = 0;
-    for (const r of v.rows || []) {
+    let f1 = 0, o1 = 0, n = 0, i = 0;
+    const rows = v.rows || [];
+    for (const r of rows) {
+      i++;
       const dni = num(r.ni), sh = clamp(num(r.share), 0, 100) / 100;
       const cg = Math.min(P.fed.caregiverMax, pos(P.fed.caregiverBase - dni)) * sh;
       const cgOn = Math.min(P.on.caregiverMax, pos(P.on.caregiverBase - dni)) * sh;
@@ -783,10 +785,17 @@ ITEMS.push(
       C.fed += cg + dF; C.on += cgOn + dO; f1 += cg + dF; o1 += cgOn + dO;
       if (cgOn > 0 || dO > 0) n++;   // Ontario tax reduction counts dependants claimed on 58185 or 58480
       const med = r.medOn ? num(r.med) : 0;   // only when the box is ticked
-      if (med) { C.fedMedOther += pos(med - Math.min(P.fed.medCap, .03 * dni)); C.onMedOther += Math.min(P.on.otherDepMedCap, pos(med - Math.min(P.on.medCap, .03 * dni))); }
+      let medF = 0, medO = 0;
+      if (med) { medF = pos(med - Math.min(P.fed.medCap, .03 * dni)); medO = Math.min(P.on.otherDepMedCap, pos(med - Math.min(P.on.medCap, .03 * dni))); C.fedMedOther += medF; C.onMedOther += medO; }
+      // One line per dependant so it's clear what each row adds
+      const parts = [`caregiver ${fmt(cg)} federal / ${fmt(cgOn)} Ontario`];
+      if (r.dtc) parts.push(`disability transfer ${fmt(dF)} / ${fmt(dO)}`);
+      if (med) parts.push(`medical ${fmt(medF)} / ${fmt(medO)}`);
+      X.say(`Dependant ${i}: ${parts.join(", ")}`);
     }
     if (!X.hh.spouse || X.ni >= X.spouseNI) C.redDeps += n;
-    X.say(`Caregiver and disability amounts: ${fmt(f1)} federal, ${fmt(o1)} Ontario`);
+    X.say(`Credit amounts in total: ${fmt(f1)} federal, ${fmt(o1)} Ontario`);
+    if (rows.length > 1) X.say(`${rows.length} dependants are counted. Remove any row for someone you don't support.`);
   }
 },
 {
