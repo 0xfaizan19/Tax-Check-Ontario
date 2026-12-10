@@ -603,7 +603,8 @@ ITEMS.push(
   rows: { label: "Dependant", add: "Add a dependant", max: 6, fields: [
     { k: "ni", label: "Their 2026 net income", type: "money", def: 12000 },
     { k: "dtc", label: "Approved for the disability tax credit", type: "bool", def: false },
-    { k: "med", label: "Medical expenses I paid for them", type: "money", def: 0 },
+    { k: "medOn", label: "I paid medical expenses for them", type: "bool", def: false },
+    { k: "med", label: "Medical expenses I paid for them", type: "money", def: 0, show: r => !!r.medOn },
     { k: "share", label: "My share of the claim (%)", type: "pct", def: 100 }
   ] },
   cr(v, C, X) {
@@ -619,7 +620,7 @@ ITEMS.push(
       }
       C.fed += cg + dF; C.on += cgOn + dO; f1 += cg + dF; o1 += cgOn + dO;
       if (cgOn > 0 || dO > 0) n++;   // Ontario tax reduction counts dependants claimed on 58185 or 58480
-      const med = num(r.med);
+      const med = r.medOn ? num(r.med) : 0;   // only when the box is ticked
       if (med) { C.fedMedOther += pos(med - Math.min(P.fed.medCap, .03 * dni)); C.onMedOther += Math.min(P.on.otherDepMedCap, pos(med - Math.min(P.on.medCap, .03 * dni))); }
     }
     if (!X.hh.spouse || X.ni >= X.spouseNI) C.redDeps += n;
