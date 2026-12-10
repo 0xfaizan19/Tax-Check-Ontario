@@ -82,6 +82,33 @@ h1{font:700 22px/1.1 var(--f-display);margin:0;letter-spacing:-.015em;text-wrap:
 .kpi.ok{background:var(--good-soft);border-color:transparent}
 .kpi.ok .v{color:var(--good)}
 
+/* Tax year bubbles under the title */
+.years{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.yr{font:600 13px var(--f-body);padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);cursor:pointer}
+.yr:hover{border-color:var(--accent);color:var(--ink)}
+.yr.on{background:var(--ink);border-color:var(--ink);color:var(--bg);cursor:default}
+.yr.add{border-style:dashed;color:var(--accent)}
+.yr.add span{font-size:15px;line-height:1}
+.yr:focus-visible,.btn-del:focus-visible,.btn-danger:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pagefoot{display:flex;justify-content:flex-start;padding-bottom:4px}
+.btn-del{background:transparent;border:1px solid var(--due);color:var(--due);border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+.btn-del:hover{background:var(--due-soft)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:10}
+.modal-box{background:var(--surface);color:var(--ink);border-radius:12px;padding:20px;max-width:440px;width:100%;display:grid;gap:10px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.modal-box h2{margin:0;font:700 18px var(--f-display)}
+.modal-box p{margin:0;color:var(--ink-2);font-size:13.5px}
+.modal-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.btn-danger{background:var(--due);color:var(--surface);border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
+
+/* Page tabs under the KPIs */
+.pagetabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.pt{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-weight:600;font-size:13px;text-decoration:none}
+a.pt:hover{border-color:var(--accent);color:var(--ink)}
+a.pt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pt.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.pt-sub{font-weight:500;font-size:11.5px;color:var(--good)}
+.pt-sub:empty{display:none}
+
 /* RRSP / TFSA room */
 .rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .room{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -229,8 +256,10 @@ h1{font:700 22px/1.1 var(--f-display);margin:0;letter-spacing:-.015em;text-wrap:
   <main class="dash" id="dash">
     <header>
       <h1>Three-Job Tax Check</h1>
-      <div class="sub">Ontario · 2026 tax year · <span id="asof"></span> · estimate</div>
+      <div class="sub">Ontario · <span id="yrSub">2026 tax year</span><span id="yrNote"></span> · <span id="asof"></span> · estimate</div>
     </header>
+
+    <nav class="years" id="years" aria-label="Tax years"></nav>
 
     <section class="jobs" id="jobs" aria-label="Jobs"></section>
 
@@ -257,14 +286,20 @@ h1{font:700 22px/1.1 var(--f-display);margin:0;letter-spacing:-.015em;text-wrap:
       </div>
     </section>
 
+    <nav class="pagetabs" aria-label="Pages">
+      <span class="pt on" aria-current="page">Tax Check</span>
+      <a class="pt" href="sole-proprietor.html">Sole Proprietor <span class="pt-sub" id="ptSub"></span></a>
+      <a class="pt" href="rental.html">Property Rental <span class="pt-sub" id="ptRent"></span></a>
+    </nav>
+
     <section class="rooms" aria-label="Registered account room">
       <div class="room">
-        <div class="top"><span class="lbl">RRSP deduction limit 2026</span><span class="line">CRA My Account · Jan 1, 2026</span></div>
+        <div class="top"><span class="lbl">RRSP deduction limit</span><span class="line">CRA My Account</span></div>
         <div class="v num"><span class="inl big">$<input id="rrspRoom" inputmode="decimal" aria-label="RRSP deduction limit for 2026" title="Click to edit"></span></div>
         <div class="d" id="rrspSave"></div>
       </div>
       <div class="room">
-        <div class="top"><span class="lbl">TFSA contribution room 2026</span><span class="line">CRA My Account · Jan 1, 2026</span></div>
+        <div class="top"><span class="lbl">TFSA contribution room</span><span class="line">CRA My Account</span></div>
         <div class="v num"><span class="inl big">$<input id="tfsaRoom" inputmode="decimal" aria-label="TFSA contribution room for 2026" title="Click to edit"></span></div>
         <div class="d">Click the number to edit it. No deduction, but growth and withdrawals are tax-free.</div>
       </div>
@@ -284,6 +319,7 @@ h1{font:700 22px/1.1 var(--f-display);margin:0;letter-spacing:-.015em;text-wrap:
     </section>
 
     <p class="fine">2026 federal and Ontario rates, credits and benefit formulas (benefits use July 2026 amounts until the 2027 figures are published). Withholding is modelled as each employer taxing its salary as your only income. Not tax advice; confirm large claims with a tax professional.</p>
+    <div class="pagefoot"><button type="button" class="btn-del" id="delYear" hidden>Delete page</button></div>
   </main>
 
   <aside class="sv" aria-label="Your situation">
@@ -300,6 +336,14 @@ h1{font:700 22px/1.1 var(--f-display);margin:0;letter-spacing:-.015em;text-wrap:
     <nav class="sv-tabs" id="svTabs" role="tablist" aria-label="Categories"></nav>
     <div class="sv-list" id="svList"></div>
   </aside>
+</div>
+
+<div class="modal" id="delModal" hidden role="dialog" aria-modal="true" aria-labelledby="delT">
+  <div class="modal-box">
+    <h2 id="delT">Delete this page?</h2>
+    <p>Are you sure you want to delete this? All memory of <span id="delYearTxt"></span> will be lost: your jobs, the options you switched on, your entries and notes, the RRSP and TFSA room, and that year's Sole Proprietor and Property Rental pages. Favorites are kept. This can't be undone.</p>
+    <div class="modal-acts"><button type="button" class="btn-ghost" id="delNo">Cancel</button><button type="button" class="btn-danger" id="delYes"><span id="delYesLbl">Delete</span></button></div>
+  </div>
 </div>
 
 <script>
@@ -459,6 +503,106 @@ function compute(emp, list, skip) {
 }
 
 if (typeof module !== "undefined") module.exports = { ITEMS, SKIPPED, CATS, P, pos, clamp, num, fmt, brk, rateAt, contrib, ohp, polFed, polOn, compute, simpleTax, margAt, newClaims };
+
+// ---- writeoff.js ----
+// ===== Write-off Planner: shared data and rules =====
+// Loaded by both pages. The home page reads the saved plan to deduct its business write-offs from the
+// side business; the planner page shows and edits the plan. The plan lives in this browser's storage.
+const OPTIONS=[
+ // id,name,group,kind,how,line,rate,fy,pendBefore,pendAfter,cap,amt,bus,note
+ ["laptop","Laptop or computer","gear","cca","CCA Class 50","9936",.55,1,0,0,0,2000,1,"100% in year one (law since March 2026, Bill C-15) if it's in use by Dec 31, 2026. Also monitors, tablets and printers."],
+ ["phone","Phone (the device)","gear","cca","CCA Class 50","9936",.55,1,0,0,0,1200,.8,"100% in year one if in use by Dec 31, 2026. Set your business %. The monthly plan is a separate running cost."],
+ ["network","Router & network gear","gear","cca","CCA Class 46","9936",.3,1,0,0,0,400,1,"100% in year one if in use by Dec 31, 2026."],
+ ["furniture","Desk, chair, shelving","gear","cca","CCA Class 8","9936",.2,.3,0,1,0,1500,1,"Furniture and equipment that costs $500 or more. 30% in year one now; 100% if the proposed Sept 2026 rule passes."],
+ ["camera","Camera, lighting, audio gear","gear","cca","CCA Class 8","9936",.2,.3,0,1,0,2500,1,""],
+ ["machine","Tools or machinery ($500+)","gear","cca","CCA Class 8","9936",.2,.3,0,1,0,3000,1,""],
+ ["smalltools","Tools under $500 each","gear","cca","CCA Class 12","9936",1,1,1,1,0,400,1,"Written off in full right away."],
+ ["software","Software you buy outright","gear","cca","CCA Class 12","9936",1,1,1,1,0,600,1,"Subscriptions are a running cost instead."],
+ ["car","Gas car (up to $39,000)","vehicle","cca","CCA Class 10","9936",.3,.45,0,0,0,35000,.6,"Business % = business km ÷ total km. You need a logbook."],
+ ["luxcar","Car over $39,000","vehicle","cca","CCA Class 10.1","9936",.3,.45,0,0,44070,60000,.6,"CCA is only on the first $39,000 + HST."],
+ ["ev","Electric car","vehicle","cca","CCA Class 54","9936",.3,1,0,0,68930,50000,.6,"100% in year one (law since March 2026). Capped at $61,000 + HST."],
+ ["truck","Pickup or van mainly for hauling","vehicle","cca","CCA Class 10","9936",.3,.45,0,0,0,45000,.9,"If it's used over 50% to haul goods or equipment, the $39k cap doesn't apply."],
+ ["lease","Car lease (12 months)","vehicle","exp","Vehicle expenses","9281",1,1,0,0,14916,7200,.6,"Counted up to $1,100/month + HST."],
+ ["saas","Software subscriptions & AI tools","spend","exp","Office expenses","8810",1,1,0,0,0,1200,1,""],
+ ["ads","Ads, website, marketing","spend","exp","Advertising","8521",1,1,0,0,0,3000,1,""],
+ ["courses","Courses & training","spend","exp","Other expenses","9270",1,1,0,0,0,1500,1,"Must build skills for the business you already run."],
+ ["prof","Accountant or lawyer","spend","exp","Professional fees","8860",1,1,0,0,0,1000,1,""],
+ ["insure","Business insurance","spend","exp","Insurance","8690",1,1,0,0,0,800,1,"Liability, professional (E&O), contents."],
+ ["space","Coworking desk or storage unit","spend","exp","Rent","8910",1,1,0,0,0,2400,1,""],
+ ["travel","Business trip or conference","spend","exp","Travel","9200",1,1,0,0,0,2000,1,"Meals on the trip are only 50%."],
+ ["meals","Client meals","spend","exp","Meals & entertainment","8523",1,.5,0,0,0,600,1,"Only half is deductible."],
+ ["plans","Phone & internet plans","spend","exp","Telephone & utilities","9220",1,1,0,0,0,1500,.7,"Set your business %."],
+ ["inventory","Inventory to resell","spend","cogs","Cost of goods sold","8518",0,0,0,0,0,5000,1,"Only deductible once it sells. Stock still on hand on Dec 31 counts next year."],
+ ["phsp","Health & dental plan (PHSP)","people","exp","Other expenses","9270",1,1,0,0,0,3000,1,"Up to $1,500 per adult, $750 per child. Your business must be your main income, or your other income under $10k."],
+ ["family","Wages to spouse or kids","people","exp","Salaries & wages","9060",1,1,0,0,0,10000,1,"Real work at a fair rate, paid through payroll with T4s. They pay tax on it, usually at a lower rate."],
+ ["home","Home office share of rent & utilities","people","exp","Business-use-of-home","9945",1,1,0,0,0,3000,1,"Can't create a business loss. Any excess carries forward."],
+ ["rrsp","RRSP contribution","personal","pers","Personal deduction","T1 20800",1,1,0,0,0,10000,1,"The money stays yours. Limit: 18% of last year's earned income, up to $33,810. Deadline March 1, 2027. Lowers income tax, not CPP."],
+ ["fhsa","FHSA contribution","personal","pers","Personal deduction","T1 20805",1,1,0,0,0,8000,1,"First-time home buyers: $8,000 a year. Lowers income tax, not CPP."]
+].map(a=>({id:a[0],name:a[1],group:a[2],kind:a[3],how:a[4],line:a[5],rate:a[6],fy:a[7],pb:!!a[8],pa:!!a[9],cap:a[10],amt:a[11],bus:a[12],note:a[13]}));
+
+// ===== Tax years =====
+// Each year keeps its own memory (jobs, switches, entries, notes, room, plans); favorites are shared.
+// 2026 keeps the original storage keys so earlier entries carry over.
+const TY = (() => {
+  const LIST = "three-job-tax-years", ACT = "three-job-tax-active", FAV = "three-job-tax-fav";
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+  const del = k => { try { localStorage.removeItem(k); } catch (e) { } };
+  function years() {
+    let y = null; try { y = JSON.parse(get(LIST) || "null"); } catch (e) { }
+    if (!Array.isArray(y) || !y.length) y = [2026, 2027];
+    return [...new Set(y.map(Number).filter(n => n >= 2026))].sort((a, b) => a - b);
+  }
+  function active() { const y = years(), a = Number(get(ACT)); return y.includes(a) ? a : y[0]; }
+  const key = y => Number(y) === 2026 ? "three-job-tax-2026-v2" : "three-job-tax-" + y;
+  const woKey = y => Number(y) === 2026 ? "writeoff-planner-v1" : "writeoff-planner-" + y;
+  function setActive(y) { set(ACT, String(y)); }
+  function add() { const y = years(), n = y[y.length - 1] + 1; y.push(n); set(LIST, JSON.stringify(y)); return n; }
+  function remove(yr) {
+    yr = Number(yr); const all = years(), y = all.filter(v => v !== yr);
+    if (!y.length || yr === 2026) return;   // the first year always stays
+    if (active() === yr) setActive(y.filter(v => v < yr).pop() || y[0]);   // land on the year before
+    set(LIST, JSON.stringify(y)); del(key(yr)); del(woKey(yr));
+  }
+  function fav() {
+    try {
+      const f = JSON.parse(get(FAV) || "null"); if (f && typeof f === "object") return f;
+      const old = JSON.parse(get(key(2026)) || "null");   // before years existed, favorites lived in the 2026 data
+      return old && old.fav && typeof old.fav === "object" ? old.fav : null;
+    } catch (e) { return null; }
+  }
+  function saveFav(f) { set(FAV, JSON.stringify(f)); }
+  return { years, active, key, woKey, setActive, add, remove, fav, saveFav, FAV };
+})();
+
+const WO = (() => {
+  const LS = TY.woKey(TY.active());   // 2026 uses the standalone planner's key, so an existing plan carries over
+  const blank = () => ({ se: 60000, emp: 0, when: "after", pending: false, filter: "all", items: {} });
+  function load() {
+    let st = blank();
+    try { const v = JSON.parse(localStorage.getItem(LS) || "null"); if (v && typeof v === "object") st = Object.assign(st, v); } catch (e) { /* no storage: start fresh */ }
+    if (!st.items || typeof st.items !== "object") st.items = {};
+    OPTIONS.forEach(o => { if (!st.items[o.id]) st.items[o.id] = { amt: o.amt, bus: o.bus, on: false }; });
+    return st;
+  }
+  function save(st) { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { } }
+  // Deduction in 2026, 2027, 2028 for one option
+  function sched(o, amt, bus, st) {
+    if (o.kind === "cogs") return [0, 0, 0];
+    const base = o.cap ? Math.min(amt, o.cap) : amt;
+    if (o.kind !== "cca") return [base * o.fy * bus, 0, 0];
+    const full = st.pending && (st.when === "after" ? o.pa : o.pb);
+    const y1 = base * (full ? 1 : o.fy), u1 = base - y1, y2 = u1 * o.rate, y3 = (u1 - y2) * o.rate;
+    return [y1 * bus, y2 * bus, y3 * bus];
+  }
+  // Business write-offs in the plan for 2026 (RRSP/FHSA cards are personal and left out)
+  function bizDed(st) {
+    st = st || load();
+    return OPTIONS.reduce((s, o) => { const it = st.items[o.id]; return it && it.on && o.kind !== "pers" ? s + sched(o, it.amt, it.bus, st)[0] : s; }, 0);
+  }
+  function count(st) { st = st || load(); return OPTIONS.filter(o => st.items[o.id] && st.items[o.id].on && o.kind !== "pers").length; }
+  return { LS, OPTIONS, load, save, sched, bizDed, count };
+})();
 
 // ---- items/core.js ----
 // Core household items: family, medical, disability, retirement savings, giving, and automatic credits.
@@ -2534,20 +2678,28 @@ ITEMS.push(
   id: "side_business_family_wage", cat: "work", kind: "tip",
   q: "A lower-income family member works in my side business",
   name: "Paying a family member a reasonable wage", lines: "T2125 salaries · T4 for the family member",
-  hint: "Wages for real work at a fair rate are deductible from your business income and taxed at the family member's lower rate. You have to actually pay them and run payroll.",
+  hint: "Wages for real work at a fair rate are deducted from your side business income and taxed at the family member's lower rate. Needs \"I have a side business\" turned on. You have to actually pay them and run payroll.",
   tags: "family salary pay spouse pay child income splitting side business payroll t4 reasonable wage",
   src: ["side_business_family_salary"],
   tip: "Pay your spouse or child a market wage for work they really do, issue a T4 and remit source deductions. You deduct the wage and your share of their CPP at your rate, they pay little or no tax on it, and they earn RRSP room and CPP credits. EI usually doesn't apply to related employees, and a wage to your spouse lowers any spouse amount you claim.",
   fields: [
     { k: "w", label: "Wage I could pay for the year", type: "money", def: 15000 },
     { k: "other", label: "Their other income for 2026", type: "money", def: 0 },
-    { k: "sp", label: "It's my spouse or partner", type: "bool", def: false }
+    { k: "sp", label: "It's my spouse or partner", type: "bool", def: false },
+    { k: "u18", label: "They're under 18 (no CPP is deducted)", type: "bool", def: false, show: v => !v.sp }
   ],
+  ded(v, C, X) {
+    if (X.hh.bizNet === undefined) return;   // wages are a business expense: needs the side business switched on
+    const w = pos(num(v.w)), c = v.u18 && !v.sp ? { cpp: 0, cpp2: 0 } : contrib(w);   // CPP starts at 18
+    C.ded += w + c.cpp + c.cpp2;              // the wage plus your employer share of their CPP (EI usually exempt for family)
+    if (v.sp && X.hh.spouse) X.hh.spouse.niAdj += w;   // their income rises, so your spouse amount is recalculated
+  },
   post(v, C, X) {
     const w = pos(num(v.w)); if (!w) return;
-    const c = contrib(w), cpp = c.cpp + c.cpp2;   // employee CPP; the employer pays the same (deductible)
-    const mine = wkSlice(X, X.ti, X.ti - w - cpp);
-    const sp = v.sp && X.hh.spouse, y = sp ? X.spouseNI : pos(num(v.other));
+    if (X.hh.bizNet === undefined) return X.say("Turn on \"I have a side business\" in Work first. The wage is deducted from that business.");
+    const c = v.u18 && !v.sp ? { cpp: 0, cpp2: 0 } : contrib(w), cpp = c.cpp + c.cpp2;   // employee CPP; the employer pays the same (deductible); none under 18
+    const mine = wkSlice(X, X.ti + w + cpp, X.ti);   // the deduction already lowered X.ti, so measure the slice above it
+    const sp = v.sp && X.hh.spouse, y = sp ? pos(X.spouseNI - w) : pos(num(v.other));   // spouse NI already includes the wage
     const theirs = simpleTax(y + w) - simpleTax(y);
     let lost = 0;
     if (sp) {   // spouse amount shrinks as their income rises (federal 14%, Ontario 5.05% before surtax)
@@ -2555,7 +2707,8 @@ ITEMS.push(
       const f = n => pos(P.fedBpa(X.ni) - n), o = n => pos(Math.min(P.on.spouseMax, P.on.spouseBase - n));
       lost = .14 * (f(y) - f(y + w)) + onR * (o(y) - o(y + w));
     }
-    X.say(`Paying ${fmt(w)} saves you about ${fmt(mine)}. They pay about ${fmt(theirs)} of tax, and CPP costs ${fmt(2 * cpp)} in total (it builds their pension)${lost ? `, and your spouse amount is worth ${fmt(lost)} less` : ""}.`);
+    X.say(cpp ? `Deducting the ${fmt(w)} wage plus ${fmt(cpp)} of employer CPP from your business income. They pay about ${fmt(theirs)} of tax on it, and CPP costs ${fmt(2 * cpp)} in total (it builds their pension)${lost ? `; your spouse amount drops by about ${fmt(lost)} (already in the saving)` : ""}.`
+      : `Deducting the ${fmt(w)} wage from your business income. They pay about ${fmt(theirs)} of tax on it, and there's no CPP because they're under 18.`);
     X.say(`Net family saving: about ${fmt(mine - theirs - 2 * cpp - lost)} a year.`);
   }
 },
@@ -3769,14 +3922,14 @@ ITEMS.push(
   q: "I rent out a property or part of my home",
   name: "Rental income, expenses and repairs, including rental losses",
   lines: "T776 · L12599 · L12600",
-  hint: "Mortgage interest, property tax, insurance, utilities and repairs come off the rent, and a loss lowers your other income. Repairs to the rented unit alone count in full; shared costs count for the rented share. Depreciation (CCA) can't create a loss.",
+  hint: "Mortgage interest, property tax, insurance, utilities and repairs come off the rent, and a loss lowers your other income. Repairs to the rented unit alone count in full; shared costs count for the rented share. Depreciation (CCA) can't create a loss. The Property Rental page (tab under the main figures) breaks these down.",
   tags: "rental property landlord basement apartment t776 rental loss cca mortgage interest airbnb tenant repairs maintenance renovation bathroom kitchen plumbing roof furnace",
   src: ["rental_property_loss"],
   rows: { label: "Property", add: "Add a property", max: 6, fields: [
     { k: "rent", label: "Rent received in 2026", type: "money", def: 18000 },
     { k: "exp", label: "Expenses for the whole property (mortgage interest, property tax, insurance, utilities)", type: "money", def: 21000 },
     { k: "pct", label: "Share of the property that is rented (%)", type: "pct", def: 100 },
-    { k: "repUnit", label: "Repairs to the rented unit only (counted in full)", type: "money", def: 0 },
+    { k: "repUnit", label: "Rental-only costs: unit repairs, ads, management, legal (counted in full)", type: "money", def: 0 },
     { k: "repShared", label: "Repairs to shared parts: roof, furnace, plumbing, common areas (counted for the rented share)", type: "money", def: 0 },
     { k: "cca", label: "Capital cost allowance I want to claim", type: "money", def: 0 }
   ] },
@@ -4360,7 +4513,7 @@ ITEMS.push(
   q: "My unincorporated business hired an Ontario co-op student",
   name: "Ontario co-operative education tax credit",
   lines: "ON479 63260 to 63300",
-  hint: "Refundable 25% to 30% of the wages or agency fees for each qualifying co-op placement that ended in 2026, up to $3,000 a placement. For sole proprietors and partners, not limited partners.",
+  hint: "Refundable 25% to 30% of the wages or agency fees for each co-op placement that ended in 2026, up to $3,000 a placement. The student must be in an Ontario college or university co-op program (not high school), placed for at least 10 weeks.",
   tags: "co-op coop student placement internship employer business credit ontario university college",
   src: ["ontario_coop_education_credit", "on_coop_education_credit"],
   fields: [{ k: "payroll", label: "My business's total 2025 payroll", type: "money", def: 100000 }],
@@ -4663,6 +4816,27 @@ ITEMS.push(
 }
 );
 
+// ---- items/planner_link.js ----
+// The Write-off Planner page's plan, deducted from the side business on this page.
+ITEMS.push({
+  id: "auto_writeoff_plan", cat: "work", kind: "auto",
+  q: "Purchases planned on my Sole Proprietor page", name: "Business write-offs from the Sole Proprietor page", lines: "T2125",
+  hint: "Everything you add to your plan on the Sole Proprietor page (the tab under the main figures) is deducted from your side business here. Needs \"I have a side business\" switched on. RRSP and FHSA cards in the planner aren't included; enter those under Savings.",
+  tags: "sole proprietor write-off planner purchases equipment computer car cca business expenses plan",
+  ded(v, C, X) {
+    if (X.hh.bizNet === undefined || typeof WO === "undefined") return;
+    C.ded += WO.bizDed();
+  },
+  post(v, C, X) {
+    if (typeof WO === "undefined") return;
+    const d = WO.bizDed(), n = WO.count();
+    if (!d) return;
+    if (X.hh.bizNet === undefined) return X.say(`Your plan has ${fmt(d)} of write-offs, but they only count once "I have a side business" is switched on.`);
+    X.say(`Deducting ${fmt(d)} of planned write-offs (${n} item${n === 1 ? "" : "s"}) from your side business.`);
+  },
+  val: (R, S) => ({ n: S, t: S ? fmt(S) + " saved" : "Nothing planned" })
+});
+
 // ===== Dashboard UI =====
 ITEMS.push({
   id: "auto_cpp_ei", cat: "work", kind: "auto",
@@ -4689,7 +4863,7 @@ const BY = Object.fromEntries(ITEMS.map(d => [d.id, d]));
 // $0 in these test cases are listed by hand, and benefit-only automatic rows are left out.
 const DIRECT = (() => {
   const keys = ["ded", "dedTI", "capLoss", "fed", "on", "fedMed", "onMed", "fedMedOther", "onMedOther", "gifts", "giftsFull", "fedPol", "fedCr", "onCr", "onCrPost", "fedRef", "onRef", "redDeps"];
-  const set = new Set(["auto_on_reduction", "auto_lift", "auto_topup", "auto_cpp_ei", "auto_cwb", "rmes", "seniors_care_home", "inv_rental", "inv_collectibles", "inv_debt_swap"]);
+  const set = new Set(["auto_on_reduction", "auto_lift", "auto_topup", "auto_cpp_ei", "auto_cwb", "rmes", "seniors_care_home", "inv_rental", "inv_collectibles", "inv_debt_swap", "side_business_family_wage", "auto_writeoff_plan"]);
   const defs = d => { const v = {}; for (const f of d.fields || []) v[f.k] = f.def; if (d.rows) v.rows = [Object.fromEntries(d.rows.fields.map(f => [f.k, f.def]))]; return v; };
   const autos = ITEMS.filter(d => d.kind === "auto").map(d => ({ def: d, v: {} }));
   const ctxs = [[], ["spouse", "children", "pension_income"]];
@@ -4709,7 +4883,8 @@ const CAT_ORDER = ["family", "savings", "work", "health", "home", "learning", "g
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pct = n => (n * 100).toFixed(1) + "%";
-const KEY = "three-job-tax-2026-v2";
+const YR = TY.active();
+const KEY = TY.key(YR);
 
 const S = {
   jobs: [
@@ -4724,7 +4899,7 @@ try {
   if (o) {
     (o.jobs || []).forEach(s => { const j = S.jobs.find(x => x.id === s.id); if (j) { j.pay = num(s.pay); j.on = !!s.on; } });
     if (o.sv && typeof o.sv === "object") S.sv = o.sv;
-    if (o.fav && typeof o.fav === "object") S.fav = o.fav;
+    if (o.fav && typeof o.fav === "object") S.fav = o.fav;   // older saves kept favorites per year
     if (o.room && typeof o.room === "object") Object.assign(S.room, o.room);
     // one-time: the RRSP limit now comes from CRA My Account ($25,382) instead of the $33,810 example
     if (!o.mig2 && S.sv.inv_debt_swap && S.sv.inv_debt_swap.v && num(S.sv.inv_debt_swap.v.paid) === 5000) S.sv.inv_debt_swap.v.paid = null;
@@ -4732,7 +4907,8 @@ try {
     if (o.tab && CAT_LABEL[o.tab]) S.tab = o.tab;
   }
 } catch (e) { /* storage unavailable: start fresh */ }
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ jobs: S.jobs.map(({ id, pay, on }) => ({ id, pay, on })), sv: S.sv, fav: S.fav, room: S.room, mig1: 1, mig2: 1, tab: S.tab })); } catch (e) { } }
+{ const f = TY.fav(); if (f) S.fav = f; else TY.saveFav(S.fav); }   // favorites are shared by every year
+function save() { TY.saveFav(S.fav); try { localStorage.setItem(KEY, JSON.stringify({ jobs: S.jobs.map(({ id, pay, on }) => ({ id, pay, on })), sv: S.sv, room: S.room, mig1: 1, mig2: 1, tab: S.tab })); } catch (e) { } }
 
 const rowDefaults = d => Object.fromEntries(d.rows.fields.map(f => [f.k, f.def]));
 function defaultsOf(d) {
@@ -4757,7 +4933,7 @@ const isOn = d => d.kind === "auto" || ((d.kind === "calc" || d.kind === "tip") 
 
 // ---------- calculation ----------
 const now = new Date();
-const y0 = new Date(2026, 0, 1), y1 = new Date(2027, 0, 1), dueDate = new Date(2027, 3, 30);
+const y0 = new Date(YR, 0, 1), y1 = new Date(YR + 1, 0, 1), dueDate = new Date(YR + 1, 3, 30);
 const ytd = Math.min(1, Math.max(0, (now - y0) / (y1 - y0)));
 const monthsLeft = Math.max(1, Math.ceil((dueDate - now) / (30.44 * 864e5)));
 let L = null;
@@ -4827,7 +5003,7 @@ function renderDash() {
   $("kRefBox").classList.toggle("ok", refund + ref > 0.5);
   const owing = due > 0.5;
   $("kDue").textContent = fmt(Math.abs(due));
-  $("kDueL").textContent = owing ? "Balance due Apr 30, 2027" : "Refund expected";
+  $("kDueL").textContent = owing ? `Balance due Apr 30, ${YR + 1}` : "Refund expected";
   $("kDueBox").className = "kpi " + (owing ? "due" : "ok");
   $("kDueD").textContent = act.length ? `${fmt(gap)} ${gap >= 0 ? "tax shortfall" : "over-withheld"} − ${fmt(refund + ref)} refunds` : "Switch a job on";
 
@@ -4852,15 +5028,23 @@ function renderDash() {
       : `<strong>No jobs on.</strong> Switch a job on above to see the numbers.`;
 
   renderRooms();
+  if (typeof WO !== "undefined") {   // the page tab under the KPIs: what the planner's plan does here
+    const n = WO.count(), s = L.saves.auto_writeoff_plan || 0;
+    $("ptSub").textContent = n ? (s > 0.5 ? "saves " + fmt(s) : "needs a side business") : "";
+  }
+  {   // the Property Rental tab: properties and their tax effect here
+    const r = S.sv.inv_rental, rows = r && r.on && r.v && Array.isArray(r.v.rows) ? r.v.rows.length : 0, s = L.saves.inv_rental || 0;
+    $("ptRent").textContent = rows && s > 0.5 ? "saves " + fmt(s) : "";
+  }
   const nOn = ITEMS.filter(d => (d.kind === "calc" || d.kind === "tip") && isOn(d)).length;
   const rows = [
     ["Your situation saves", nOn ? fmt(sit) : "Switch items on →", "hl"],
-    ...(ben > 0.5 ? [["Benefits paid Jul 2027 to Jun 2028", fmt(ben), "hl"]] : []),
+    ...(ben > 0.5 ? [[`Benefits paid Jul ${YR + 1} to Jun ${YR + 2}`, fmt(ben), "hl"]] : []),
     ["Effective income-tax rate", cash ? pct(tax / cash) : "0%"],
     ["Tax on your next $100 earned", pct(L.marg)],
     ["Set aside each month until Apr 30", owing ? fmt(due / monthsLeft) : "$0"],
     ["Extra tax per biweekly pay next year (TD1)", owing ? fmt(due / 26) : "$0"],
-    ["Quarterly instalments", gap - ref > 3000 ? `<span class="pill warn">Likely from 2027</span>` : `<span class="pill good">Not needed</span>`]
+    ["Quarterly instalments", gap - ref > 3000 ? `<span class="pill warn">Likely from ${YR + 1}</span>` : `<span class="pill good">Not needed</span>`]
   ];
   $("facts").innerHTML = rows.map(([a, b, c]) => `<div class="fact ${c || ""}"><span>${a}</span><b>${b}</b></div>`).join("");
 }
@@ -4875,7 +5059,7 @@ function renderRooms() {
   const hv = { ...defaultsOf(BY.rrsp), limit: room, own: room };
   const hl = L.list.filter(a => a.def.id !== "rrsp").concat([{ def: BY.rrsp, v: hv }]);
   const base = compute(L.emp, L.list.filter(a => a.def.id !== "rrsp"), null).net;
-  $("rrspSave").innerHTML = `Contributing all of it by Mar 1, 2027 saves about <b>${fmt(base - compute(L.emp, hl, null).net)}</b> at your income.`;
+  $("rrspSave").innerHTML = `Contributing all of it by Mar 1, ${YR + 1} saves about <b>${fmt(base - compute(L.emp, hl, null).net)}</b> at your income.`;
 }
 
 // ---------- situation pane ----------
@@ -5084,6 +5268,40 @@ for (const [id, k] of [["rrspRoom", "rrsp"], ["tfsaRoom", "tfsa"]]) {
   el.addEventListener("input", () => { S.room[k] = +el.value.replace(/[^\d.]/g, "") || 0; renderRooms(); save(); });
   el.addEventListener("blur", () => renderRooms());
 }
+// ---------- tax years ----------
+function renderYears() {
+  $("years").innerHTML = TY.years().map(y => y === YR
+    ? `<span class="yr on" aria-current="page">${y}</span>`
+    : `<button type="button" class="yr" data-yr="${y}">${y}</button>`).join("")
+    + `<button type="button" class="yr add" id="yrAdd" aria-label="Add the next tax year"><span aria-hidden="true">+</span> Add</button>`;
+}
+$("years").addEventListener("click", e => {
+  const b = e.target.closest("[data-yr]");
+  if (b) { save(); TY.setActive(+b.dataset.yr); location.reload(); return; }
+  if (e.target.closest("#yrAdd")) { TY.add(); renderYears(); }
+});
+$("yrSub").textContent = `${YR} tax year`;
+if (YR > 2026) $("yrNote").textContent = " · 2026 rates until the " + YR + " amounts are added";
+$("delYear").hidden = YR === 2026;
+$("delYear").textContent = `Delete ${YR} page`;
+$("delT").textContent = `Delete the ${YR} page?`;
+$("delYesLbl").textContent = `Delete ${YR}`;
+$("delYearTxt").textContent = YR;
+const delModal = $("delModal");
+$("delYear").addEventListener("click", () => { delModal.hidden = false; $("delNo").focus(); });
+$("delNo").addEventListener("click", () => { delModal.hidden = true; $("delYear").focus(); });
+delModal.addEventListener("keydown", e => { if (e.key === "Escape") { delModal.hidden = true; $("delYear").focus(); } });
+$("delYes").addEventListener("click", () => { TY.remove(YR); location.reload(); });
+renderYears();
+
+// The Sole Proprietor or Property Rental page open in another tab: pick up their changes
+window.addEventListener("storage", e => {
+  if (typeof WO !== "undefined" && e.key === WO.LS) { refresh(); renderList(); }
+  if (e.key === TY.FAV) { const f = TY.fav(); if (f) { S.fav = f; renderTabs(); renderList(); } }
+  if (e.key === KEY) {   // the rental page edits only the rental option
+    try { const o = JSON.parse(e.newValue || "null"); if (o && o.sv && o.sv.inv_rental) { S.sv.inv_rental = o.sv.inv_rental; refresh(); renderList(); } } catch (err) { }
+  }
+});
 renderJobs(); calc(); renderDash(); renderTabs(); renderList(); save();
 
 </script>
