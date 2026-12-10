@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sole Proprietor</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
@@ -96,6 +97,7 @@ input[readonly]{background:var(--accent-soft);border-color:transparent;cursor:de
 .from{font:500 .7rem var(--sans);text-transform:none;letter-spacing:0;color:var(--accent)}
 .settings label.f{grid-template-rows:1fr auto;align-items:end}
 .ptyr{font:600 .78rem var(--mono);opacity:.75}
+html{background:var(--bg)}
 
 [hidden]{display:none!important}
 </style>
@@ -385,16 +387,16 @@ const TY = (() => {
 })();
 
 const WO = (() => {
-  const LS = TY.woKey(TY.active());   // 2026 uses the standalone planner's key, so an existing plan carries over
+  const lsKey = () => TY.woKey(TY.active());   // follows the selected year; 2026 uses the standalone planner's key
   const blank = () => ({ se: 60000, emp: 0, when: "after", pending: false, filter: "all", items: {} });
   function load() {
     let st = blank();
-    try { const v = JSON.parse(localStorage.getItem(LS) || "null"); if (v && typeof v === "object") st = Object.assign(st, v); } catch (e) { /* no storage: start fresh */ }
+    try { const v = JSON.parse(localStorage.getItem(lsKey()) || "null"); if (v && typeof v === "object") st = Object.assign(st, v); } catch (e) { /* no storage: start fresh */ }
     if (!st.items || typeof st.items !== "object") st.items = {};
     OPTIONS.forEach(o => { if (!st.items[o.id]) st.items[o.id] = { amt: o.amt, bus: o.bus, on: false }; });
     return st;
   }
-  function save(st) { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { } }
+  function save(st) { try { localStorage.setItem(lsKey(), JSON.stringify(st)); } catch (e) { } }
   // Deduction in 2026, 2027, 2028 for one option
   function sched(o, amt, bus, st) {
     if (o.kind === "cogs") return [0, 0, 0];
@@ -410,7 +412,7 @@ const WO = (() => {
     return OPTIONS.reduce((s, o) => { const it = st.items[o.id]; return it && it.on && o.kind !== "pers" ? s + sched(o, it.amt, it.bus, st)[0] : s; }, 0);
   }
   function count(st) { st = st || load(); return OPTIONS.filter(o => st.items[o.id] && st.items[o.id].on && o.kind !== "pers").length; }
-  return { LS, OPTIONS, load, save, sched, bizDed, count };
+  return { get LS() { return lsKey(); }, OPTIONS, load, save, sched, bizDed, count };
 })();
 
 // ---- items/core.js ----
