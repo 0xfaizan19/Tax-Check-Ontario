@@ -88,3 +88,4 @@ input[readonly]{background:var(--accent-soft);border-color:transparent;cursor:de
 .from{font:500 .7rem var(--sans);text-transform:none;letter-spacing:0;color:var(--accent)}
 .settings label.f{grid-template-rows:1fr auto;align-items:end}
 .ptyr{font:600 .78rem var(--mono);opacity:.75}
+html{background:var(--bg)}

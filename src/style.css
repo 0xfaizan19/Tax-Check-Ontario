@@ -23,6 +23,7 @@
 
 *{box-sizing:border-box}
 html,body{height:100%}
+html{background:var(--bg);color-scheme:light dark}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-body);-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
 .num{font-family:var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}

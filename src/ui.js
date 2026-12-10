@@ -44,30 +44,33 @@ const CAT_ORDER = ["family", "savings", "work", "health", "home", "learning", "g
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pct = n => (n * 100).toFixed(1) + "%";
-const YR = TY.active();
-const KEY = TY.key(YR);
+let YR = TY.active();
+let KEY = TY.key(YR);
 
-const S = {
-  jobs: [
+const S = { jobs: [], sv: {}, fav: {}, room: {}, tab: "family", q: "" };
+// Load one year's memory into S (favorites are shared and loaded separately)
+function loadYear() {
+  S.jobs = [
     { id: "j1", name: "Job 1", pay: 50000, on: true },
     { id: "j2", name: "Job 2", pay: 50000, on: true },
     { id: "j3", name: "Job 3", pay: 50000, on: true }
-  ],
-  sv: {}, fav: {}, room: { rrsp: 25382, tfsa: 31362.74 }, tab: "family", q: ""
-};
-try {
-  const o = JSON.parse(localStorage.getItem(KEY) || "null");
-  if (o) {
-    (o.jobs || []).forEach(s => { const j = S.jobs.find(x => x.id === s.id); if (j) { j.pay = num(s.pay); j.on = !!s.on; } });
-    if (o.sv && typeof o.sv === "object") S.sv = o.sv;
-    if (o.fav && typeof o.fav === "object") S.fav = o.fav;   // older saves kept favorites per year
-    if (o.room && typeof o.room === "object") Object.assign(S.room, o.room);
-    // one-time: the RRSP limit now comes from CRA My Account ($25,382) instead of the $33,810 example
-    if (!o.mig2 && S.sv.inv_debt_swap && S.sv.inv_debt_swap.v && num(S.sv.inv_debt_swap.v.paid) === 5000) S.sv.inv_debt_swap.v.paid = null;
-    if (!o.mig1 && S.sv.rrsp && S.sv.rrsp.v && num(S.sv.rrsp.v.limit) === 33810) S.sv.rrsp.v.limit = 25382;
-    if (o.tab && CAT_LABEL[o.tab]) S.tab = o.tab;
-  }
-} catch (e) { /* storage unavailable: start fresh */ }
+  ];
+  S.sv = {}; S.room = { rrsp: 25382, tfsa: 31362.74 };
+  try {
+    const o = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (o) {
+      (o.jobs || []).forEach(s => { const j = S.jobs.find(x => x.id === s.id); if (j) { j.pay = num(s.pay); j.on = !!s.on; } });
+      if (o.sv && typeof o.sv === "object") S.sv = o.sv;
+      if (o.fav && typeof o.fav === "object" && !TY.fav()) S.fav = o.fav;   // older saves kept favorites per year
+      if (o.room && typeof o.room === "object") Object.assign(S.room, o.room);
+      // one-time fixes from earlier versions
+      if (!o.mig2 && S.sv.inv_debt_swap && S.sv.inv_debt_swap.v && num(S.sv.inv_debt_swap.v.paid) === 5000) S.sv.inv_debt_swap.v.paid = null;
+      if (!o.mig1 && S.sv.rrsp && S.sv.rrsp.v && num(S.sv.rrsp.v.limit) === 33810) S.sv.rrsp.v.limit = 25382;
+      if (o.tab && CAT_LABEL[o.tab]) S.tab = o.tab;
+    }
+  } catch (e) { /* storage unavailable: start fresh */ }
+}
+loadYear();
 { const f = TY.fav(); if (f) S.fav = f; else TY.saveFav(S.fav); }   // favorites are shared by every year
 function save() { TY.saveFav(S.fav); try { localStorage.setItem(KEY, JSON.stringify({ jobs: S.jobs.map(({ id, pay, on }) => ({ id, pay, on })), sv: S.sv, room: S.room, mig1: 1, mig2: 1, tab: S.tab })); } catch (e) { } }
 
@@ -94,9 +97,13 @@ const isOn = d => d.kind === "auto" || ((d.kind === "calc" || d.kind === "tip") 
 
 // ---------- calculation ----------
 const now = new Date();
-const y0 = new Date(YR, 0, 1), y1 = new Date(YR + 1, 0, 1), dueDate = new Date(YR + 1, 3, 30);
-const ytd = Math.min(1, Math.max(0, (now - y0) / (y1 - y0)));
-const monthsLeft = Math.max(1, Math.ceil((dueDate - now) / (30.44 * 864e5)));
+let ytd = 0, monthsLeft = 1;
+function yearDates() {
+  const y0 = new Date(YR, 0, 1), y1 = new Date(YR + 1, 0, 1), dueDate = new Date(YR + 1, 3, 30);
+  ytd = Math.min(1, Math.max(0, (now - y0) / (y1 - y0)));
+  monthsLeft = Math.max(1, Math.ceil((dueDate - now) / (30.44 * 864e5)));
+}
+yearDates();
 let L = null;
 
 function calc() {
@@ -438,21 +445,33 @@ function renderYears() {
 }
 $("years").addEventListener("click", e => {
   const b = e.target.closest("[data-yr]");
-  if (b) { save(); TY.setActive(+b.dataset.yr); location.reload(); return; }
+  if (b) { switchYear(+b.dataset.yr); return; }
   if (e.target.closest("#yrAdd")) { TY.add(); renderYears(); }
 });
-$("yrSub").textContent = `${YR} tax year`;
-if (YR > 2026) $("yrNote").textContent = " · 2026 rates until the " + YR + " amounts are added";
-$("delYear").hidden = YR === 2026;
-$("delYear").textContent = `Delete ${YR} page`;
-$("delT").textContent = `Delete the ${YR} page?`;
-$("delYesLbl").textContent = `Delete ${YR}`;
-$("delYearTxt").textContent = YR;
+function yearLabels() {
+  $("yrSub").textContent = `${YR} tax year`;
+  $("yrNote").textContent = YR > 2026 ? " · 2026 rates until the " + YR + " amounts are added" : "";
+  $("delYear").hidden = YR === 2026;
+  $("delYear").textContent = `Delete ${YR} page`;
+  $("delT").textContent = `Delete the ${YR} page?`;
+  $("delYesLbl").textContent = `Delete ${YR}`;
+  $("delYearTxt").textContent = YR;
+}
+// Switch years in place (no page reload, so no flash)
+function switchYear(y) {
+  save();
+  TY.setActive(y); YR = TY.active(); KEY = TY.key(YR);
+  loadYear(); yearDates(); yearLabels();
+  delModal.hidden = true;
+  renderJobs(); calc(); renderDash(); renderTabs(); renderList(); renderYears();
+  $("svList").scrollTop = 0;
+}
+yearLabels();
 const delModal = $("delModal");
 $("delYear").addEventListener("click", () => { delModal.hidden = false; $("delNo").focus(); });
 $("delNo").addEventListener("click", () => { delModal.hidden = true; $("delYear").focus(); });
 delModal.addEventListener("keydown", e => { if (e.key === "Escape") { delModal.hidden = true; $("delYear").focus(); } });
-$("delYes").addEventListener("click", () => { TY.remove(YR); location.reload(); });
+$("delYes").addEventListener("click", () => { const gone = YR; TY.remove(gone); YR = TY.active(); KEY = TY.key(YR); loadYear(); yearDates(); yearLabels(); delModal.hidden = true; renderJobs(); calc(); renderDash(); renderTabs(); renderList(); renderYears(); });
 renderYears();
 
 // The Sole Proprietor or Property Rental page open in another tab: pick up their changes

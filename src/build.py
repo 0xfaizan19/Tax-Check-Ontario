@@ -15,7 +15,7 @@ out_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..")
 # Tax Check
 page = rd("shell.html").replace("/*__CSS__*/", rd("style.css")).replace("/*__JS__*/", js(base + [rd("ui.js")]))
 cut = page.index("</style>") + len("</style>")
-page = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+page = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="color-scheme" content="light dark">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         '<meta name="description" content="Ontario 2026 tax estimator for people with more than one job: tax withheld, tax owed, refunds and about 200 tax-saving situations.">\n'
         + page[:cut] + '\n<style>[hidden]{display:none!important}</style>\n</head>\n<body>\n' + page[cut:] + '\n</body>\n</html>\n')
