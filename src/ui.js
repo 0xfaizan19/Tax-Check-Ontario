@@ -338,6 +338,10 @@ function fillCards() {
     if (isOn(d) && d.kind !== "auto") {
       const v = st(d.id).v;
       for (const f of d.fields || []) if (f.show) { const w = el.querySelector(`.it-body > .fields > [data-fk="${f.k}"]`); if (w) w.hidden = !f.show(v, L.R); }
+      if (d.rows) el.querySelectorAll(".it-body > .rowbox").forEach((box, i) => {
+        const r = v.rows[i]; if (!r) return;
+        for (const f of d.rows.fields) if (f.show) { const w = box.querySelector(`[data-fk="${f.k}"]`); if (w) w.hidden = !f.show(r, L.R); }
+      });
       for (const f of d.fields || []) if (f.auto) {   // keep calculated figures current as the inputs they use change
         const w = el.querySelector(`.it-body > .fields > [data-fk="${f.k}"]`); if (!w) continue;
         const inp = w.querySelector("input"), tg = w.querySelector("[data-autotag]"), auto = f.readonly || v[f.k] == null || v[f.k] === "";
