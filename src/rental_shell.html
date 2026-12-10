@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Property Rental</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/*__CSS__*/
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="ptabs" aria-label="Pages">
+    <a class="ptab" href="index.html">Tax Check <span class="ptyr" id="ptYr"></span></a>
+    <a class="ptab" href="sole-proprietor.html">Sole Proprietor</a>
+    <span class="ptab on" aria-current="page">Property Rental</span>
+  </nav>
+
+  <header>
+    <div>
+      <h1>Property Rental</h1>
+      <p class="sub">Rent, expenses, repairs and depreciation (CCA) for each property you rent out, and what they do to your 2026 tax on the Tax Check page.</p>
+    </div>
+    <span class="chip">Form T776</span>
+  </header>
+
+  <div class="link" id="link">
+    <label class="toggle"><input type="checkbox" id="incl"><span><b>Include my rentals on the Tax Check page</b><small id="linkNote"></small></span></label>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="l">Rent received</div><div class="v" id="kRent">$0</div><div class="h" id="kRentH">&nbsp;</div></div>
+    <div class="kpi"><div class="l">Expenses you can deduct</div><div class="v" id="kExp">$0</div><div class="h" id="kExpH">&nbsp;</div></div>
+    <div class="kpi"><div class="l">Net rental income</div><div class="v" id="kNet">$0</div><div class="h" id="kNetH">&nbsp;</div></div>
+    <div class="kpi" id="kTaxBox"><div class="l" id="kTaxL">Tax effect</div><div class="v" id="kTax">$0</div><div class="h" id="kTaxH">&nbsp;</div></div>
+  </div>
+
+  <div id="props"></div>
+  <button class="addp" id="addProp" type="button">+ Add a property</button>
+
+  <section>
+    <h2>Repair or improvement?</h2>
+    <div class="plan">
+      <table class="stack">
+        <thead><tr><th>Work</th><th>How it's deducted</th><th>Examples</th></tr></thead>
+        <tbody>
+          <tr><td><b>Repair</b>: restores what was there, similar quality</td><td>All of it this year, as an expense. Can create a rental loss that lowers your job income.</td><td>Fixing a leak, replacing a broken toilet or worn vanity with a similar one, patching drywall, repainting</td></tr>
+          <tr><td><b>Improvement</b>: makes it better than before, adds something, or extends its life well beyond the original</td><td>Through CCA, a little each year (4% for the building). CCA can't create a loss.</td><td>Walk-in shower replacing a tub, heated floors, a new layout, finishing a basement, adding a unit</td></tr>
+          <tr><td><b>Right after buying</b></td><td>Work to make a newly bought property rentable is an improvement, even if it looks like a repair.</td><td>Fixing up a run-down unit before the first tenant moves in</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>What you can deduct</h2>
+    <div class="ded">
+      <div><h3>Whole property, for the rented share</h3><p>Mortgage <em>interest</em> (never the principal), property tax, home insurance, utilities you pay, condo fees, shared repairs.</p></div>
+      <div><h3>Rental only, in full</h3><p>Repairs inside the rented unit, advertising, property management, legal and accounting for the rental, supplies, travel to collect rent or do repairs.</p></div>
+      <div><h3>Over time, through CCA</h3><p>The building (4% a year, 6% in the year bought under the Accelerated Investment Incentive), appliances and furniture (20%, 30% the first year). Land can't be depreciated.</p></div>
+      <div><h3>Not deductible</h3><p>Mortgage principal, the down payment, your own labour, the land, costs for the part you live in, and the value of your own time.</p></div>
+    </div>
+  </section>
+
+  <p class="foot">The tax effect comes from the Tax Check page's full 2026 federal and Ontario calculation, using the jobs and options saved there in this browser. Rent and expenses you enter here are the same figures as the "I rent out a property" option on the Tax Check page (Investing tab): change either and the other follows. Claiming CCA on part of the home you live in can cost that part its tax-free status when you sell, and all CCA claimed is added back to income if you sell for more than its depreciated value. Not tax advice; have an accountant check large repairs and CCA.</p>
+</div>
+
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

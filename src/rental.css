@@ -1,0 +1,27 @@
+/* Property Rental page: adds to the shared sub-page styles (planner.css) */
+.link .toggle b{font-weight:600;font-family:var(--sans)}
+.kpi.bad .v{color:#c0392b}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .kpi.bad .v{color:#ff8f85}}
+:root[data-theme="dark"] .kpi.bad .v{color:#ff8f85}
+.prop{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:14px;margin-bottom:12px}
+.prop-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.prop-h input[type=text]{font:600 1.1rem var(--sans);color:var(--ink);background:transparent;border:0;border-bottom:1px dashed var(--line);padding:4px 0;min-width:0;width:min(100%,22ch)}
+.prop-h input[type=text]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rm{font:500 .85rem var(--sans);color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.rm:hover{color:#c0392b;border-color:#c0392b}
+.grp{display:grid;gap:8px}
+.grp h3{margin:0;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.grp h3 small{text-transform:none;letter-spacing:0;font-weight:500}
+.flds{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 12px}
+.flds label{display:grid;gap:4px;font-size:.78rem;color:var(--muted);grid-template-rows:1fr auto;align-items:end}
+.flds input,.flds select{font:500 .95rem var(--mono);padding:7px 9px}
+.flds label.cb{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--ink)}
+.flds label.cb input{width:18px;height:18px;accent-color:var(--accent)}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;border-top:1px dashed var(--line);padding-top:10px}
+.res div{display:grid}.res span{font-size:.72rem;color:var(--muted)}.res b{font:600 1rem var(--mono);font-variant-numeric:tabular-nums}
+.warn{background:var(--amber-soft);color:var(--ink);border-radius:8px;padding:10px 12px;font-size:.85rem;margin:0}
+.addp{justify-self:start;font:600 .9rem var(--sans);border:1px dashed var(--accent);color:var(--accent);background:transparent;border-radius:8px;padding:10px 14px;cursor:pointer}
+.ded{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ded div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.ded h3{margin:0 0 6px;font-size:.95rem}.ded p{margin:0;font-size:.88rem;color:var(--muted)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}}

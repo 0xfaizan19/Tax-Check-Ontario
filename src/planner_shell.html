@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sole Proprietor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/*__CSS__*/
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="ptabs" aria-label="Pages">
+    <a class="ptab" href="index.html">Tax Check <span class="ptyr" id="ptYr"></span></a>
+    <span class="ptab on" aria-current="page">Sole Proprietor</span>
+    <a class="ptab" href="rental.html">Property Rental</a>
+  </nav>
+
+  <header>
+    <div>
+      <h1>Sole Proprietor</h1>
+      <p class="sub">A write-off planner: what you could spend money on for your Ontario sole proprietorship, how each one is written off, and what it really costs you after tax and CPP in 2026.</p>
+    </div>
+    <span class="chip" id="daysLeft"></span>
+  </header>
+
+  <p class="link" id="link"></p>
+
+  <div class="settings">
+    <label class="f"><span>2026 business profit so far <span class="from" id="seFrom"></span></span><input type="number" id="se" min="0" step="1000" value="60000"></label>
+    <label class="f"><span>Other income (job, etc.) <span class="from" id="empFrom"></span></span><input type="number" id="emp" min="0" step="1000" value="0"></label>
+    <label class="f">When you'd buy
+      <select id="when"><option value="after">Sep 15, 2026 or later (now)</option><option value="before">Before Sep 15, 2026</option></select>
+    </label>
+    <label class="toggle"><input type="checkbox" id="pending"><span>Use the proposed Sept 2026 100% rule<small>The Productivity Mega Deduction, still not law. It would make furniture and equipment bought on or after Sept 15, 2026 100% deductible. Turn on once your tax software or accountant confirms it.</small></span></label>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="l">Tax + CPP on your next $100</div><div class="v" id="kRate">–</div><div class="h">Each business dollar you deduct saves this much</div></div>
+    <div class="kpi"><div class="l">In your plan</div><div class="v" id="kSpend">$0</div><div class="h" id="kCount">Nothing added yet</div></div>
+    <div class="kpi"><div class="l">Deducted in 2026</div><div class="v" id="kDed">$0</div><div class="h" id="kLater">&nbsp;</div></div>
+    <div class="kpi good"><div class="l">Tax + CPP saved in 2026</div><div class="v" id="kSave">$0</div><div class="h" id="kReal">&nbsp;</div></div>
+  </div>
+
+  <div class="bar" role="group" aria-label="Filter options">
+    <span class="t">Show</span>
+    <button class="fbtn" data-f="all" aria-pressed="true">All</button>
+    <button class="fbtn" data-f="full">100% this year</button>
+    <button class="fbtn" data-f="gear">Equipment</button>
+    <button class="fbtn" data-f="vehicle">Vehicles</button>
+    <button class="fbtn" data-f="spend">Running costs</button>
+    <button class="fbtn" data-f="people">People &amp; home</button>
+    <button class="fbtn" data-f="personal">Personal deductions</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <section>
+    <h2>Your plan</h2>
+    <div class="plan" id="plan"></div>
+  </section>
+
+  <p class="foot">Estimates use 2026 federal and Ontario brackets, the Ontario surtax, and self-employed CPP (11.9% up to $74,600, plus 8% CPP2 up to $85,000), with CPP already paid through your jobs taken into account. They leave out the Ontario Health Premium and other credits, so treat them as close, not exact; the Tax Check page runs the full calculation. Assets must be bought <em>and in use</em> by Dec 31, 2026 to count this year. Equipment rates follow Bill C-15 (law since March 26, 2026): computers, phones and network gear are 100% in year one if in use before 2027, electric cars are 100%, and other assets get 1.5× the normal rate in year one (the reinstated Accelerated Investment Incentive), then the normal rate on what's left. Not tax advice. Have your accountant check large purchases.</p>
+</div>
+
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

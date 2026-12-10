@@ -10,8 +10,10 @@
   <main class="dash" id="dash">
     <header>
       <h1>Three-Job Tax Check</h1>
-      <div class="sub">Ontario · 2026 tax year · <span id="asof"></span> · estimate</div>
+      <div class="sub">Ontario · <span id="yrSub">2026 tax year</span><span id="yrNote"></span> · <span id="asof"></span> · estimate</div>
     </header>
+
+    <nav class="years" id="years" aria-label="Tax years"></nav>
 
     <section class="jobs" id="jobs" aria-label="Jobs"></section>
 
@@ -38,14 +40,20 @@
       </div>
     </section>
 
+    <nav class="pagetabs" aria-label="Pages">
+      <span class="pt on" aria-current="page">Tax Check</span>
+      <a class="pt" href="sole-proprietor.html">Sole Proprietor <span class="pt-sub" id="ptSub"></span></a>
+      <a class="pt" href="rental.html">Property Rental <span class="pt-sub" id="ptRent"></span></a>
+    </nav>
+
     <section class="rooms" aria-label="Registered account room">
       <div class="room">
-        <div class="top"><span class="lbl">RRSP deduction limit 2026</span><span class="line">CRA My Account · Jan 1, 2026</span></div>
+        <div class="top"><span class="lbl">RRSP deduction limit</span><span class="line">CRA My Account</span></div>
         <div class="v num"><span class="inl big">$<input id="rrspRoom" inputmode="decimal" aria-label="RRSP deduction limit for 2026" title="Click to edit"></span></div>
         <div class="d" id="rrspSave"></div>
       </div>
       <div class="room">
-        <div class="top"><span class="lbl">TFSA contribution room 2026</span><span class="line">CRA My Account · Jan 1, 2026</span></div>
+        <div class="top"><span class="lbl">TFSA contribution room</span><span class="line">CRA My Account</span></div>
         <div class="v num"><span class="inl big">$<input id="tfsaRoom" inputmode="decimal" aria-label="TFSA contribution room for 2026" title="Click to edit"></span></div>
         <div class="d">Click the number to edit it. No deduction, but growth and withdrawals are tax-free.</div>
       </div>
@@ -65,6 +73,7 @@
     </section>
 
     <p class="fine">2026 federal and Ontario rates, credits and benefit formulas (benefits use July 2026 amounts until the 2027 figures are published). Withholding is modelled as each employer taxing its salary as your only income. Not tax advice; confirm large claims with a tax professional.</p>
+    <div class="pagefoot"><button type="button" class="btn-del" id="delYear" hidden>Delete page</button></div>
   </main>
 
   <aside class="sv" aria-label="Your situation">
@@ -81,6 +90,14 @@
     <nav class="sv-tabs" id="svTabs" role="tablist" aria-label="Categories"></nav>
     <div class="sv-list" id="svList"></div>
   </aside>
+</div>
+
+<div class="modal" id="delModal" hidden role="dialog" aria-modal="true" aria-labelledby="delT">
+  <div class="modal-box">
+    <h2 id="delT">Delete this page?</h2>
+    <p>Are you sure you want to delete this? All memory of <span id="delYearTxt"></span> will be lost: your jobs, the options you switched on, your entries and notes, the RRSP and TFSA room, and that year's Sole Proprietor and Property Rental pages. Favorites are kept. This can't be undone.</p>
+    <div class="modal-acts"><button type="button" class="btn-ghost" id="delNo">Cancel</button><button type="button" class="btn-danger" id="delYes"><span id="delYesLbl">Delete</span></button></div>
+  </div>
 </div>
 
 <script>

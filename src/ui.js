@@ -24,7 +24,7 @@ const BY = Object.fromEntries(ITEMS.map(d => [d.id, d]));
 // $0 in these test cases are listed by hand, and benefit-only automatic rows are left out.
 const DIRECT = (() => {
   const keys = ["ded", "dedTI", "capLoss", "fed", "on", "fedMed", "onMed", "fedMedOther", "onMedOther", "gifts", "giftsFull", "fedPol", "fedCr", "onCr", "onCrPost", "fedRef", "onRef", "redDeps"];
-  const set = new Set(["auto_on_reduction", "auto_lift", "auto_topup", "auto_cpp_ei", "auto_cwb", "rmes", "seniors_care_home", "inv_rental", "inv_collectibles", "inv_debt_swap"]);
+  const set = new Set(["auto_on_reduction", "auto_lift", "auto_topup", "auto_cpp_ei", "auto_cwb", "rmes", "seniors_care_home", "inv_rental", "inv_collectibles", "inv_debt_swap", "side_business_family_wage", "auto_writeoff_plan"]);
   const defs = d => { const v = {}; for (const f of d.fields || []) v[f.k] = f.def; if (d.rows) v.rows = [Object.fromEntries(d.rows.fields.map(f => [f.k, f.def]))]; return v; };
   const autos = ITEMS.filter(d => d.kind === "auto").map(d => ({ def: d, v: {} }));
   const ctxs = [[], ["spouse", "children", "pension_income"]];
@@ -44,7 +44,8 @@ const CAT_ORDER = ["family", "savings", "work", "health", "home", "learning", "g
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pct = n => (n * 100).toFixed(1) + "%";
-const KEY = "three-job-tax-2026-v2";
+const YR = TY.active();
+const KEY = TY.key(YR);
 
 const S = {
   jobs: [
@@ -59,7 +60,7 @@ try {
   if (o) {
     (o.jobs || []).forEach(s => { const j = S.jobs.find(x => x.id === s.id); if (j) { j.pay = num(s.pay); j.on = !!s.on; } });
     if (o.sv && typeof o.sv === "object") S.sv = o.sv;
-    if (o.fav && typeof o.fav === "object") S.fav = o.fav;
+    if (o.fav && typeof o.fav === "object") S.fav = o.fav;   // older saves kept favorites per year
     if (o.room && typeof o.room === "object") Object.assign(S.room, o.room);
     // one-time: the RRSP limit now comes from CRA My Account ($25,382) instead of the $33,810 example
     if (!o.mig2 && S.sv.inv_debt_swap && S.sv.inv_debt_swap.v && num(S.sv.inv_debt_swap.v.paid) === 5000) S.sv.inv_debt_swap.v.paid = null;
@@ -67,7 +68,8 @@ try {
     if (o.tab && CAT_LABEL[o.tab]) S.tab = o.tab;
   }
 } catch (e) { /* storage unavailable: start fresh */ }
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ jobs: S.jobs.map(({ id, pay, on }) => ({ id, pay, on })), sv: S.sv, fav: S.fav, room: S.room, mig1: 1, mig2: 1, tab: S.tab })); } catch (e) { } }
+{ const f = TY.fav(); if (f) S.fav = f; else TY.saveFav(S.fav); }   // favorites are shared by every year
+function save() { TY.saveFav(S.fav); try { localStorage.setItem(KEY, JSON.stringify({ jobs: S.jobs.map(({ id, pay, on }) => ({ id, pay, on })), sv: S.sv, room: S.room, mig1: 1, mig2: 1, tab: S.tab })); } catch (e) { } }
 
 const rowDefaults = d => Object.fromEntries(d.rows.fields.map(f => [f.k, f.def]));
 function defaultsOf(d) {
@@ -92,7 +94,7 @@ const isOn = d => d.kind === "auto" || ((d.kind === "calc" || d.kind === "tip") 
 
 // ---------- calculation ----------
 const now = new Date();
-const y0 = new Date(2026, 0, 1), y1 = new Date(2027, 0, 1), dueDate = new Date(2027, 3, 30);
+const y0 = new Date(YR, 0, 1), y1 = new Date(YR + 1, 0, 1), dueDate = new Date(YR + 1, 3, 30);
 const ytd = Math.min(1, Math.max(0, (now - y0) / (y1 - y0)));
 const monthsLeft = Math.max(1, Math.ceil((dueDate - now) / (30.44 * 864e5)));
 let L = null;
@@ -162,7 +164,7 @@ function renderDash() {
   $("kRefBox").classList.toggle("ok", refund + ref > 0.5);
   const owing = due > 0.5;
   $("kDue").textContent = fmt(Math.abs(due));
-  $("kDueL").textContent = owing ? "Balance due Apr 30, 2027" : "Refund expected";
+  $("kDueL").textContent = owing ? `Balance due Apr 30, ${YR + 1}` : "Refund expected";
   $("kDueBox").className = "kpi " + (owing ? "due" : "ok");
   $("kDueD").textContent = act.length ? `${fmt(gap)} ${gap >= 0 ? "tax shortfall" : "over-withheld"} − ${fmt(refund + ref)} refunds` : "Switch a job on";
 
@@ -187,15 +189,23 @@ function renderDash() {
       : `<strong>No jobs on.</strong> Switch a job on above to see the numbers.`;
 
   renderRooms();
+  if (typeof WO !== "undefined") {   // the page tab under the KPIs: what the planner's plan does here
+    const n = WO.count(), s = L.saves.auto_writeoff_plan || 0;
+    $("ptSub").textContent = n ? (s > 0.5 ? "saves " + fmt(s) : "needs a side business") : "";
+  }
+  {   // the Property Rental tab: properties and their tax effect here
+    const r = S.sv.inv_rental, rows = r && r.on && r.v && Array.isArray(r.v.rows) ? r.v.rows.length : 0, s = L.saves.inv_rental || 0;
+    $("ptRent").textContent = rows && s > 0.5 ? "saves " + fmt(s) : "";
+  }
   const nOn = ITEMS.filter(d => (d.kind === "calc" || d.kind === "tip") && isOn(d)).length;
   const rows = [
     ["Your situation saves", nOn ? fmt(sit) : "Switch items on →", "hl"],
-    ...(ben > 0.5 ? [["Benefits paid Jul 2027 to Jun 2028", fmt(ben), "hl"]] : []),
+    ...(ben > 0.5 ? [[`Benefits paid Jul ${YR + 1} to Jun ${YR + 2}`, fmt(ben), "hl"]] : []),
     ["Effective income-tax rate", cash ? pct(tax / cash) : "0%"],
     ["Tax on your next $100 earned", pct(L.marg)],
     ["Set aside each month until Apr 30", owing ? fmt(due / monthsLeft) : "$0"],
     ["Extra tax per biweekly pay next year (TD1)", owing ? fmt(due / 26) : "$0"],
-    ["Quarterly instalments", gap - ref > 3000 ? `<span class="pill warn">Likely from 2027</span>` : `<span class="pill good">Not needed</span>`]
+    ["Quarterly instalments", gap - ref > 3000 ? `<span class="pill warn">Likely from ${YR + 1}</span>` : `<span class="pill good">Not needed</span>`]
   ];
   $("facts").innerHTML = rows.map(([a, b, c]) => `<div class="fact ${c || ""}"><span>${a}</span><b>${b}</b></div>`).join("");
 }
@@ -210,7 +220,7 @@ function renderRooms() {
   const hv = { ...defaultsOf(BY.rrsp), limit: room, own: room };
   const hl = L.list.filter(a => a.def.id !== "rrsp").concat([{ def: BY.rrsp, v: hv }]);
   const base = compute(L.emp, L.list.filter(a => a.def.id !== "rrsp"), null).net;
-  $("rrspSave").innerHTML = `Contributing all of it by Mar 1, 2027 saves about <b>${fmt(base - compute(L.emp, hl, null).net)}</b> at your income.`;
+  $("rrspSave").innerHTML = `Contributing all of it by Mar 1, ${YR + 1} saves about <b>${fmt(base - compute(L.emp, hl, null).net)}</b> at your income.`;
 }
 
 // ---------- situation pane ----------
@@ -419,4 +429,38 @@ for (const [id, k] of [["rrspRoom", "rrsp"], ["tfsaRoom", "tfsa"]]) {
   el.addEventListener("input", () => { S.room[k] = +el.value.replace(/[^\d.]/g, "") || 0; renderRooms(); save(); });
   el.addEventListener("blur", () => renderRooms());
 }
+// ---------- tax years ----------
+function renderYears() {
+  $("years").innerHTML = TY.years().map(y => y === YR
+    ? `<span class="yr on" aria-current="page">${y}</span>`
+    : `<button type="button" class="yr" data-yr="${y}">${y}</button>`).join("")
+    + `<button type="button" class="yr add" id="yrAdd" aria-label="Add the next tax year"><span aria-hidden="true">+</span> Add</button>`;
+}
+$("years").addEventListener("click", e => {
+  const b = e.target.closest("[data-yr]");
+  if (b) { save(); TY.setActive(+b.dataset.yr); location.reload(); return; }
+  if (e.target.closest("#yrAdd")) { TY.add(); renderYears(); }
+});
+$("yrSub").textContent = `${YR} tax year`;
+if (YR > 2026) $("yrNote").textContent = " · 2026 rates until the " + YR + " amounts are added";
+$("delYear").hidden = YR === 2026;
+$("delYear").textContent = `Delete ${YR} page`;
+$("delT").textContent = `Delete the ${YR} page?`;
+$("delYesLbl").textContent = `Delete ${YR}`;
+$("delYearTxt").textContent = YR;
+const delModal = $("delModal");
+$("delYear").addEventListener("click", () => { delModal.hidden = false; $("delNo").focus(); });
+$("delNo").addEventListener("click", () => { delModal.hidden = true; $("delYear").focus(); });
+delModal.addEventListener("keydown", e => { if (e.key === "Escape") { delModal.hidden = true; $("delYear").focus(); } });
+$("delYes").addEventListener("click", () => { TY.remove(YR); location.reload(); });
+renderYears();
+
+// The Sole Proprietor or Property Rental page open in another tab: pick up their changes
+window.addEventListener("storage", e => {
+  if (typeof WO !== "undefined" && e.key === WO.LS) { refresh(); renderList(); }
+  if (e.key === TY.FAV) { const f = TY.fav(); if (f) { S.fav = f; renderTabs(); renderList(); } }
+  if (e.key === KEY) {   // the rental page edits only the rental option
+    try { const o = JSON.parse(e.newValue || "null"); if (o && o.sv && o.sv.inv_rental) { S.sv.inv_rental = o.sv.inv_rental; refresh(); renderList(); } } catch (err) { }
+  }
+});
 renderJobs(); calc(); renderDash(); renderTabs(); renderList(); save();
