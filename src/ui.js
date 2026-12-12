@@ -382,6 +382,11 @@ function setField(el, fromBlur) {
 }
 
 const list = $("svList");
+// Scroll the page so the panel's first option sits just under its pinned header
+function toListTop() {
+  const sv = document.querySelector(".sv"), y = sv.getBoundingClientRect().top + window.scrollY - 14;
+  if (window.scrollY > y) window.scrollTo(0, y);
+}
 list.addEventListener("change", e => {
   const t = e.target;
   if (t.matches("[data-sw]")) {
@@ -422,9 +427,9 @@ list.addEventListener("click", e => {
 $("svTabs").addEventListener("click", e => {
   const b = e.target.closest("[data-tab]"); if (!b) return;
   S.tab = b.dataset.tab; S.q = ""; $("svSearch").value = ""; save();
-  renderTabs(); renderList(); list.scrollTop = 0;
+  renderTabs(); renderList(); toListTop();
 });
-$("svSearch").addEventListener("input", e => { S.q = e.target.value; renderTabs(); renderList(); list.scrollTop = 0; });
+$("svSearch").addEventListener("input", e => { S.q = e.target.value; renderTabs(); renderList(); toListTop(); });
 let resetArmed = null;
 $("svReset").addEventListener("click", e => {
   const b = e.currentTarget;
@@ -468,7 +473,7 @@ function switchYear(y) {
   loadYear(); yearDates(); yearLabels();
   delModal.hidden = true;
   renderJobs(); calc(); renderDash(); renderTabs(); renderList(); renderYears();
-  $("svList").scrollTop = 0;
+  toListTop();
 }
 yearLabels();
 const delModal = $("delModal");
