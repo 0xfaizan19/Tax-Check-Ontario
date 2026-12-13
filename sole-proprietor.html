@@ -4672,13 +4672,14 @@ const FED_BPA = 16452, ON_BPA = 12989, YMPE = 74600, YAMPE = 85000, EXEMPT = 350
 function bracket(x, b) { let t = 0, lo = 0; for (const [hi, r] of b) { if (x > lo) t += (Math.min(x, hi) - lo) * r; lo = hi; } return t; }
 const basePens = x => Math.max(0, Math.min(x, YMPE) - EXEMPT);
 const band2 = x => Math.max(0, Math.min(x, YAMPE) - YMPE);
-function burden(se, emp, pers) {
-  se = Math.max(0, se);
+// A business loss (se < 0) is a non-capital loss: no CPP on it, and it lowers income from the jobs
+function burden(seIn, emp, pers) {
+  const se = Math.max(0, seIn);
   const E = se + emp;
   const baseSE = Math.max(0, basePens(E) - basePens(emp));
   const cppBase = .119 * baseSE, cpp2 = .08 * Math.max(0, band2(E) - band2(emp));
   const credit = .0495 * baseSE, deduct = cppBase - credit + cpp2;
-  const ti = Math.max(0, E - deduct - pers);
+  const ti = Math.max(0, emp + seIn - deduct - pers);
   const fedTax = Math.max(0, bracket(ti, FED) - .14 * FED_BPA - .14 * credit);
   const on = Math.max(0, bracket(ti, ONT) - .0505 * ON_BPA - .0505 * credit);
   const sur = .2 * Math.max(0, on - 5818) + .36 * Math.max(0, on - 7446);
@@ -4707,6 +4708,8 @@ let st = WO.load(), link = mainLink();
 const se = () => link.linked ? Math.max(0, link.biz) : st.se;
 const emp = () => link.linked ? link.emp : st.emp;
 const saving = (biz, pers) => burden(se(), emp(), 0) - burden(se() - biz, emp(), pers);
+// Home-office costs can't create a business loss (the excess carries forward); everything else can
+const homeCap = (o, d) => o.id === "home" ? Math.min(d, Math.max(0, se())) : d;
 const sched = (o, it) => WO.sched(o, it.amt, it.bus, st);
 const save = () => WO.save(st);
 
@@ -4750,7 +4753,7 @@ function render() {
   $("kRate").textContent = fm(saving(100, 0));
   $("grid").innerHTML = OPTIONS.filter(o => st.filter === "full" ? isFull(o) : st.filter === "all" || o.group === st.filter).map(o => {
     const it = st.items[o.id], sc = sched(o, it);
-    const sv = o.kind === "pers" ? saving(0, sc[0]) : saving(sc[0], 0);
+    const sv = o.kind === "pers" ? saving(0, sc[0]) : saving(homeCap(o, sc[0]), 0);
     const [bt, bc] = badge(o), mx = Math.max(sc[0], 1);
     return `<article class="card${it.on ? " on" : ""}"><div class="ch"><div><h3>${esc(o.name)}</h3><div class="how">${esc(o.how)} · line ${esc(o.line)}</div></div><span class="badge ${bc}">${bt}</span></div>
     <div class="ins"><label>Amount<input type="number" min="0" step="100" id="a-${o.id}" value="${it.amt}"></label><label>Business %<input type="number" min="0" max="100" step="5" id="b-${o.id}" value="${Math.round(it.bus * 100)}" ${o.kind === "pers" ? "disabled" : ""}></label></div>
@@ -4763,14 +4766,15 @@ function render() {
 }
 
 function renderPlan() {
-  const rows = []; let spend = 0, biz = 0, pers = 0, later = 0;
+  const rows = []; let spend = 0, biz = 0, pers = 0, later = 0, home = 0;
   OPTIONS.forEach(o => {
     const it = st.items[o.id]; if (!it.on) return;
     const sc = sched(o, it); spend += it.amt;
-    if (o.kind === "pers") pers += sc[0]; else biz += sc[0];
+    if (o.kind === "pers") pers += sc[0]; else biz += o.id === "home" ? 0 : sc[0], home += o.id === "home" ? sc[0] : 0;
     later += sc[1] + sc[2];
     rows.push(`<tr><td>${esc(o.name)}</td><td>${esc(o.line)}</td><td class="n">${fm(it.amt)}</td><td class="n">${fm(sc[0])}</td><td class="n">${fm(sc[1])}</td></tr>`);
   });
+  biz += Math.min(home, Math.max(0, se() - biz));
   const sv = saving(biz, pers);
   $("kSpend").textContent = fm(spend);
   $("kCount").textContent = rows.length ? rows.length + " item" + (rows.length > 1 ? "s" : "") : "Nothing added yet";
