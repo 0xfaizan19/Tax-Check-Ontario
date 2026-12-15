@@ -164,7 +164,7 @@ props.addEventListener("change", e => {
   else if (k === "name") row.d.name = t.value.slice(0, 60);
   else row.d[k] = k === "year" ? Math.round(n0(t.value)) : n0(t.value);
   totals(row); save(); render();
-  const f = $(t.id); if (f && t.type !== "checkbox" && t.tagName !== "SELECT") f.focus();
+  const f = $(t.id); if (f && t.type !== "checkbox" && t.tagName !== "SELECT") f.focus({ preventScroll: true });
 });
 props.addEventListener("click", e => {
   const b = e.target.closest("[data-rm]"); if (!b) return;
@@ -176,7 +176,7 @@ $("addProp").addEventListener("click", () => {
 });
 $("incl").addEventListener("change", e => { rental().on = e.target.checked; save(); render(); });
 // The Tax Check page open in another tab: pick up its changes
-window.addEventListener("storage", e => { if (e.key === KEY) { M = readMain(); render(); } });
+window.addEventListener("storage", e => { if (e.newValue === e.oldValue) return; if (e.key === KEY) { M = readMain(); render(); } });
 
 rental(); M.sv.inv_rental.v.rows.forEach(totals);
 render();
