@@ -4801,7 +4801,7 @@ $("grid").addEventListener("change", e => {
   save(); render();
 });
 // Tax Check open in another tab: pick up its changes
-window.addEventListener("storage", e => { if (e.key === MAIN_KEY) { link = mainLink(); render(); } else if (e.key === WO.LS) { st = WO.load(); render(); } });
+window.addEventListener("storage", e => { if (e.newValue === e.oldValue || (e.key === WO.LS && e.newValue === JSON.stringify(st))) return; if (e.key === MAIN_KEY) { link = mainLink(); render(); } else if (e.key === WO.LS) { st = WO.load(); render(); } });
 
 const left = Math.ceil((new Date(2026, 11, 31, 23, 59) - new Date()) / 864e5);
 if (left >= 0 && left < 400) $("daysLeft").textContent = left + " days left to buy for 2026"; else $("daysLeft").hidden = true;

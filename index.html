@@ -5213,7 +5213,21 @@ function rerenderCard(id, focusSel) {
   if (!el) return;
   el.outerHTML = cardHTML(BY[id], showCat());
   fillCards();
-  if (focusSel) { const f = $("svList").querySelector(`.it[data-id="${id}"] ${focusSel}`); if (f) f.focus(); }
+  // Give focus back only to keyboard users (or to a new row's first box). Re-focusing a switch or star after
+  // a mouse click makes the next click on it do nothing inside the Claude viewer.
+  const keepFocus = focusSel && (viaKey || !/data-sw|data-star|data-add/.test(focusSel));
+  if (keepFocus) { const f = $("svList").querySelector(`.it[data-id="${id}"] ${focusSel}`); if (f) focusInList(f); }
+}
+let viaKey = false;
+document.addEventListener("keydown", () => { viaKey = true; }, true);
+document.addEventListener("pointerdown", () => { viaKey = false; }, true);
+// Put focus back without letting the browser scroll anything outside the options list. A plain focus()
+// scrolls every ancestor, and inside the Claude viewer that pushes the whole page out of its frame.
+function focusInList(el) {
+  el.focus({ preventScroll: true });
+  const L = $("svList"), r = el.getBoundingClientRect(), lr = L.getBoundingClientRect();
+  if (r.bottom > lr.bottom) L.scrollTop += r.bottom - lr.bottom + 12;
+  else if (r.top < lr.top) L.scrollTop -= lr.top - r.top + 12;
 }
 function refresh() { calc(); renderDash(); renderTabs(); fillCards(); save(); }
 
@@ -5349,18 +5363,25 @@ function switchYear(y) {
 }
 yearLabels();
 const delModal = $("delModal");
-$("delYear").addEventListener("click", () => { delModal.hidden = false; $("delNo").focus(); });
-$("delNo").addEventListener("click", () => { delModal.hidden = true; $("delYear").focus(); });
-delModal.addEventListener("keydown", e => { if (e.key === "Escape") { delModal.hidden = true; $("delYear").focus(); } });
+$("delYear").addEventListener("click", () => { delModal.hidden = false; $("delNo").focus({ preventScroll: true }); });
+$("delNo").addEventListener("click", () => { delModal.hidden = true; $("delYear").focus({ preventScroll: true }); });
+delModal.addEventListener("keydown", e => { if (e.key === "Escape") { delModal.hidden = true; $("delYear").focus({ preventScroll: true }); } });
 $("delYes").addEventListener("click", () => { const gone = YR; TY.remove(gone); YR = TY.active(); KEY = TY.key(YR); loadYear(); yearDates(); yearLabels(); delModal.hidden = true; renderJobs(); calc(); renderDash(); renderTabs(); renderList(); renderYears(); });
 renderYears();
 
 // The Sole Proprietor or Property Rental page open in another tab: pick up their changes
+// Only redraw when something really changed: the Claude viewer echoes this page's own saves back as storage
+// events, and redrawing the list in the middle of a click swallows that click.
+let lastWO = typeof WO !== "undefined" ? localStorage.getItem(WO.LS) : null;
 window.addEventListener("storage", e => {
-  if (typeof WO !== "undefined" && e.key === WO.LS) { refresh(); renderList(); }
-  if (e.key === TY.FAV) { const f = TY.fav(); if (f) { S.fav = f; renderTabs(); renderList(); } }
+  if (e.newValue === e.oldValue) return;
+  if (typeof WO !== "undefined" && e.key === WO.LS) { if (e.newValue === lastWO) return; lastWO = e.newValue; refresh(); renderList(); }
+  if (e.key === TY.FAV) { const f = TY.fav(); if (f && JSON.stringify(f) !== JSON.stringify(S.fav)) { S.fav = f; renderTabs(); renderList(); } }
   if (e.key === KEY) {   // the rental page edits only the rental option
-    try { const o = JSON.parse(e.newValue || "null"); if (o && o.sv && o.sv.inv_rental) { S.sv.inv_rental = o.sv.inv_rental; refresh(); renderList(); } } catch (err) { }
+    try {
+      const o = JSON.parse(e.newValue || "null"), r = o && o.sv && o.sv.inv_rental;
+      if (r && JSON.stringify(r) !== JSON.stringify(S.sv.inv_rental)) { S.sv.inv_rental = r; refresh(); renderList(); }
+    } catch (err) { }
   }
 });
 renderJobs(); calc(); renderDash(); renderTabs(); renderList(); save();
