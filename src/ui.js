@@ -382,11 +382,26 @@ function setField(el, fromBlur) {
 }
 
 const list = $("svList");
-// Scroll the page so the panel's first option sits just under its pinned header
+const ownScroll = el => getComputedStyle(el).overflowY === "auto";
+// Back to the first option: inside the panel on wide screens, on the page when it's one column
 function toListTop() {
+  if (ownScroll(list)) { list.scrollTop = 0; return; }
   const sv = document.querySelector(".sv"), y = sv.getBoundingClientRect().top + window.scrollY - 14;
   if (window.scrollY > y) window.scrollTo(0, y);
 }
+// Wheel/trackpad scrolling, done by hand: over the right panel only the options list moves, anywhere else
+// only the dashboard moves, and the page never does. Doing it ourselves keeps the Claude viewer (which wraps
+// this page in a frame) from swallowing the wheel when a list reaches its end.
+document.querySelector(".app").addEventListener("wheel", e => {
+  if (e.ctrlKey) return;                                    // pinch-zoom
+  const pane = e.target.closest(".sv") ? list : document.querySelector(".dash");
+  if (!ownScroll(pane)) return;                             // one-column layout: normal page scrolling
+  const ta = e.target.closest("textarea");                  // let a notes box scroll itself first
+  if (ta && ta.scrollHeight > ta.clientHeight && (e.deltaY < 0 ? ta.scrollTop > 0 : ta.scrollTop + ta.clientHeight < ta.scrollHeight - 1)) { e.stopPropagation(); return; }
+  const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? pane.clientHeight : 1;
+  pane.scrollTop += e.deltaY * k;
+  e.preventDefault(); e.stopPropagation();
+}, { passive: false });
 list.addEventListener("change", e => {
   const t = e.target;
   if (t.matches("[data-sw]")) {
