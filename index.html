@@ -36,18 +36,17 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 html{background:var(--bg);color-scheme:light dark}
-/* Two panes, one scroller: the page itself scrolls (no scrolling box inside it, which the Claude viewer
-   mishandles at the list's end). The dashboard and the panel's header stay pinned while options scroll. */
-html,body{height:auto}
+/* Wide screens: two panes that scroll on their own, the page itself never moves. Wheel scrolling is
+   driven by ui.js (paneWheel) so the Claude viewer can't hijack it at the end of a list. */
+@media (min-width:1081px){html,body{overflow:hidden}}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-body);-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
 .num{font-family:var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .line{font:500 10.5px/1 var(--f-mono);color:var(--ink-3);letter-spacing:.04em;white-space:nowrap}
 .lbl{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
 
-.app{max-width:1680px;margin:0 auto;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,420px);gap:14px;align-items:start}
-.dash{min-width:0;display:flex;flex-direction:column;gap:10px;container-type:inline-size}
-@media (min-width:1081px) and (min-height:760px){.dash{position:sticky;top:14px}}
+.app{height:100%;box-sizing:border-box;max-width:1680px;margin:0 auto;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,420px);gap:14px}
+.dash{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;container-type:inline-size}
 
 header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font:700 22px/1.1 var(--f-display);margin:0;letter-spacing:-.015em;text-wrap:balance}
@@ -161,7 +160,7 @@ a.pt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 }
 
 /* ---------- Your situation pane ---------- */
-.sv{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
+.sv{min-width:0;min-height:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
 .sv-top{position:sticky;top:0;z-index:3;background:var(--surface);border-radius:12px 12px 0 0}
 .sv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px 8px}
 .sv-title h2{margin:0;font:700 17px/1.2 var(--f-display)}
@@ -184,7 +183,7 @@ a.pt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tab[data-tab="direct"] .c{background:var(--good);color:var(--on-good)}
 .tab[data-tab="direct"][aria-selected="true"]{background:var(--good);border-color:var(--good);color:var(--on-good)}
 .tab[data-tab="direct"][aria-selected="true"] .c{background:var(--on-good);color:var(--good)}
-.sv-list{padding:4px 14px 14px}
+.sv-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;padding:4px 14px 14px}
 .sv-note{font-size:12px;color:var(--ink-3);padding:10px 0 2px;margin:0}
 
 .it{padding:10px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
@@ -239,7 +238,10 @@ a.pt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tiptext{margin:0;font-size:12.5px;color:var(--ink);background:var(--accent-soft);border-radius:8px;padding:8px 10px}
 
 @media (max-width:1080px){
-  .app{grid-template-columns:minmax(0,1fr)}
+  html,body{height:auto}
+  .app{height:auto;grid-template-columns:minmax(0,1fr)}
+  .dash,.sv-list{overflow:visible}
+  .sv{overflow:visible}
 }
 @media (max-width:560px){
   .app{padding:12px 16px}
@@ -5237,11 +5239,26 @@ function setField(el, fromBlur) {
 }
 
 const list = $("svList");
-// Scroll the page so the panel's first option sits just under its pinned header
+const ownScroll = el => getComputedStyle(el).overflowY === "auto";
+// Back to the first option: inside the panel on wide screens, on the page when it's one column
 function toListTop() {
+  if (ownScroll(list)) { list.scrollTop = 0; return; }
   const sv = document.querySelector(".sv"), y = sv.getBoundingClientRect().top + window.scrollY - 14;
   if (window.scrollY > y) window.scrollTo(0, y);
 }
+// Wheel/trackpad scrolling, done by hand: over the right panel only the options list moves, anywhere else
+// only the dashboard moves, and the page never does. Doing it ourselves keeps the Claude viewer (which wraps
+// this page in a frame) from swallowing the wheel when a list reaches its end.
+document.querySelector(".app").addEventListener("wheel", e => {
+  if (e.ctrlKey) return;                                    // pinch-zoom
+  const pane = e.target.closest(".sv") ? list : document.querySelector(".dash");
+  if (!ownScroll(pane)) return;                             // one-column layout: normal page scrolling
+  const ta = e.target.closest("textarea");                  // let a notes box scroll itself first
+  if (ta && ta.scrollHeight > ta.clientHeight && (e.deltaY < 0 ? ta.scrollTop > 0 : ta.scrollTop + ta.clientHeight < ta.scrollHeight - 1)) { e.stopPropagation(); return; }
+  const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? pane.clientHeight : 1;
+  pane.scrollTop += e.deltaY * k;
+  e.preventDefault(); e.stopPropagation();
+}, { passive: false });
 list.addEventListener("change", e => {
   const t = e.target;
   if (t.matches("[data-sw]")) {
